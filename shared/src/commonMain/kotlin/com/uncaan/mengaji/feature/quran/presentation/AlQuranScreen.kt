@@ -609,7 +609,6 @@ private fun SingleAyahInspectionView(
         }
     }
 }
-
 @Preview
 @Composable
 private fun AlQuranContentCompactPreview() {
