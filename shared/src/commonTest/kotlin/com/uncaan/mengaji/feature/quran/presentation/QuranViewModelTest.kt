@@ -1,10 +1,18 @@
 package com.uncaan.mengaji.feature.quran.presentation
 
 import com.uncaan.mengaji.core.audio.AudioPlayer
+import com.uncaan.mengaji.core.audio.AudioRepeatMode
 import com.uncaan.mengaji.core.audio.AudioState
+import com.uncaan.mengaji.core.audio.AudioTrack
 import com.uncaan.mengaji.core.domain.model.AppResult
 import com.uncaan.mengaji.feature.quran.domain.model.Ayah
+import com.uncaan.mengaji.feature.quran.domain.model.AyahBookmark
+import com.uncaan.mengaji.feature.quran.domain.model.LastReadProgress
+import com.uncaan.mengaji.feature.quran.domain.model.MushafPage
 import com.uncaan.mengaji.feature.quran.domain.model.QuranEditionPresets
+import com.uncaan.mengaji.feature.quran.domain.model.RevelationType
+import com.uncaan.mengaji.feature.quran.domain.model.SurahDetail
+import com.uncaan.mengaji.feature.quran.domain.model.SurahSummary
 import com.uncaan.mengaji.feature.quran.domain.repository.QuranRepository
 import com.uncaan.mengaji.feature.quran.domain.usecase.GetAyahUseCase
 import kotlinx.coroutines.Dispatchers
@@ -53,35 +61,120 @@ private class FakeQuranRepository : QuranRepository {
             )
         )
     }
+
+    override suspend fun getSurahList(forceRefresh: Boolean): AppResult<List<SurahSummary>> {
+        return AppResult.Success(emptyList())
+    }
+
+    override suspend fun getSurahDetail(
+        surahNumber: Int,
+        translationEdition: String,
+        audioEdition: String
+    ): AppResult<SurahDetail> {
+        return AppResult.Success(
+            SurahDetail(
+                number = surahNumber,
+                name = "سُورَةُ ٱلْفَاتِحَةِ",
+                englishName = "Al-Faatiha",
+                englishNameTranslation = "The Opening",
+                revelationType = RevelationType.MECCAN,
+                numberOfAyahs = 7,
+                ayahs = emptyList(),
+                translationEdition = translationEdition,
+                audioEdition = audioEdition
+            )
+        )
+    }
+
+    override suspend fun getMushafPage(
+        pageNumber: Int,
+        translationEdition: String
+    ): AppResult<MushafPage> {
+        return AppResult.Success(
+            MushafPage(
+                pageNumber = pageNumber,
+                ayahs = emptyList(),
+                surahs = emptyList(),
+                juzNumber = 1,
+                hizbQuarter = 1,
+                translationEdition = translationEdition
+            )
+        )
+    }
+
+    override suspend fun getLastReadProgress(): LastReadProgress? = null
+
+    override suspend fun saveLastReadProgress(progress: LastReadProgress) {}
+
+    override suspend fun getBookmarks(): List<AyahBookmark> = emptyList()
+
+    override suspend fun toggleBookmark(bookmark: AyahBookmark): Boolean = true
 }
 
 private class FakeAudioPlayer : AudioPlayer {
-    private val _audioState = MutableStateFlow<AudioState>(AudioState.Idle)
+    private val _audioState = MutableStateFlow(AudioState.IDLE)
     override val audioState: StateFlow<AudioState> = _audioState.asStateFlow()
 
     var lastPlayedUrl: String? = null
+    var lastQueueTracks: List<AudioTrack>? = null
+    var lastQueueStartIndex: Int? = null
     var pauseCount: Int = 0
     var resumeCount: Int = 0
     var stopCount: Int = 0
+    var nextCount: Int = 0
+    var prevCount: Int = 0
+    var speedConfigured: Float? = null
+    var repeatModeConfigured: AudioRepeatMode? = null
 
     override fun play(url: String) {
         lastPlayedUrl = url
-        _audioState.value = AudioState.Playing
+        _audioState.value = AudioState(isPlaying = true, currentUrl = url)
+    }
+
+    override fun playQueue(tracks: List<AudioTrack>, startIndex: Int) {
+        lastQueueTracks = tracks
+        lastQueueStartIndex = startIndex
+        val track = tracks.getOrNull(startIndex)
+        _audioState.value = AudioState(
+            isPlaying = true,
+            currentUrl = track?.url,
+            currentSurahNumber = track?.surahNumber,
+            currentAyahNumberInSurah = track?.ayahNumberInSurah,
+            currentGlobalAyahNumber = track?.globalAyahNumber
+        )
     }
 
     override fun pause() {
         pauseCount++
-        _audioState.value = AudioState.Paused
+        _audioState.value = _audioState.value.copy(isPlaying = false)
     }
 
     override fun resume() {
         resumeCount++
-        _audioState.value = AudioState.Playing
+        _audioState.value = _audioState.value.copy(isPlaying = true)
     }
 
     override fun stop() {
         stopCount++
-        _audioState.value = AudioState.Idle
+        _audioState.value = AudioState.IDLE
+    }
+
+    override fun skipToNext() {
+        nextCount++
+    }
+
+    override fun skipToPrevious() {
+        prevCount++
+    }
+
+    override fun setPlaybackSpeed(speed: Float) {
+        speedConfigured = speed
+        _audioState.value = _audioState.value.copy(playbackSpeed = speed)
+    }
+
+    override fun setRepeatMode(mode: AudioRepeatMode) {
+        repeatModeConfigured = mode
+        _audioState.value = _audioState.value.copy(repeatMode = mode)
     }
 
     override fun release() {
@@ -118,7 +211,7 @@ class QuranViewModelTest {
         assertEquals("", viewModel.searchQuery.value)
         assertEquals(QuranEditionPresets.DEFAULT_TRANSLATION, viewModel.selectedTranslation.value)
         assertEquals(QuranEditionPresets.DEFAULT_RECITATION, viewModel.selectedRecitation.value)
-        assertEquals(AudioState.Idle, viewModel.audioState.value)
+        assertEquals(AudioState.IDLE, viewModel.audioState.value)
     }
 
     @Test
@@ -239,7 +332,7 @@ class QuranViewModelTest {
         viewModel.onAction(QuranUiAction.PlayAudio(audioUrl))
 
         assertEquals(audioUrl, fakeAudioPlayer.lastPlayedUrl)
-        assertEquals(AudioState.Playing, viewModel.audioState.value)
+        assertTrue(viewModel.audioState.value.isPlaying)
     }
 
     @Test
@@ -248,7 +341,7 @@ class QuranViewModelTest {
         viewModel.onAction(QuranUiAction.PauseAudio)
 
         assertEquals(1, fakeAudioPlayer.pauseCount)
-        assertEquals(AudioState.Paused, viewModel.audioState.value)
+        assertTrue(viewModel.audioState.value.isPaused)
     }
 
     @Test
@@ -258,7 +351,7 @@ class QuranViewModelTest {
         viewModel.onAction(QuranUiAction.ResumeAudio)
 
         assertEquals(1, fakeAudioPlayer.resumeCount)
-        assertEquals(AudioState.Playing, viewModel.audioState.value)
+        assertTrue(viewModel.audioState.value.isPlaying)
     }
 
     @Test
@@ -267,18 +360,18 @@ class QuranViewModelTest {
         viewModel.onAction(QuranUiAction.StopAudio)
 
         assertEquals(1, fakeAudioPlayer.stopCount)
-        assertEquals(AudioState.Idle, viewModel.audioState.value)
+        assertTrue(viewModel.audioState.value.isIdle)
     }
 
     @Test
     fun searchAyah_automaticallyStopsAudio() = runTest {
         viewModel.onAction(QuranUiAction.PlayAudio("https://example.com/audio.mp3"))
-        assertEquals(AudioState.Playing, viewModel.audioState.value)
+        assertTrue(viewModel.audioState.value.isPlaying)
 
         viewModel.searchAyah("1:1")
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(fakeAudioPlayer.stopCount >= 1)
-        assertEquals(AudioState.Idle, viewModel.audioState.value)
+        assertTrue(viewModel.audioState.value.isIdle)
     }
 }
