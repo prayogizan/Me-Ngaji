@@ -6,10 +6,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,12 +36,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.uncaan.mengaji.core.audio.AudioState
+import com.uncaan.mengaji.core.domain.model.AppearanceSettings
 import com.uncaan.mengaji.core.ui.BackHandler
 import com.uncaan.mengaji.core.ui.FOLDABLE_HINGE_GUTTER
 import com.uncaan.mengaji.core.ui.LocalWindowWidthClass
@@ -63,8 +68,12 @@ import com.uncaan.mengaji.feature.quran.presentation.component.RecitationAudioDo
 import com.uncaan.mengaji.feature.quran.presentation.component.SurahCatalogPane
 import com.uncaan.mengaji.feature.quran.presentation.component.VerseListReader
 import com.uncaan.mengaji.feature.quran.presentation.component.WideRecitationAudioDock
+import com.uncaan.mengaji.feature.quran.presentation.component.appearance.ReaderAppearanceBottomSheet
+import com.uncaan.mengaji.theme.LocalIsDarkTheme
 import com.uncaan.mengaji.theme.MeNgajiTheme
 import com.uncaan.mengaji.theme.PrimaryGreen
+import com.uncaan.mengaji.theme.PrimaryGreenDark
+import com.uncaan.mengaji.theme.SecondaryGold
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -100,6 +109,7 @@ fun AlQuranScreen(
     val selectedTranslation by viewModel.selectedTranslation.collectAsStateWithLifecycle()
     val selectedRecitation by viewModel.selectedRecitation.collectAsStateWithLifecycle()
     val audioState by viewModel.audioState.collectAsStateWithLifecycle()
+    val appearanceSettings by viewModel.appearanceSettings.collectAsStateWithLifecycle()
 
     val windowWidthClass = LocalWindowWidthClass.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -166,6 +176,7 @@ fun AlQuranScreen(
             selectedTranslation = selectedTranslation,
             selectedRecitation = selectedRecitation,
             audioState = audioState,
+            appearanceSettings = appearanceSettings,
             windowWidthClass = windowWidthClass,
             onAction = viewModel::onAction,
             modifier = Modifier.padding(innerPadding)
@@ -211,7 +222,8 @@ fun AlQuranContent(
     audioState: AudioState,
     windowWidthClass: MeNgajiWindowWidthClass,
     onAction: (QuranUiAction) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    appearanceSettings: AppearanceSettings = AppearanceSettings()
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         when (windowWidthClass) {
@@ -496,6 +508,24 @@ fun AlQuranContent(
             )
         }
 
+        // Reader Appearance (Display & Theme) Bottom Sheet (CMP-703)
+        ReaderAppearanceBottomSheet(
+            isVisible = readerState.isAppearanceSheetVisible,
+            appearanceSettings = appearanceSettings,
+            onFontSizeCommitted = { sizeSp ->
+                onAction(QuranUiAction.UpdateArabicFontSize(sizeSp))
+            },
+            onResetFontSize = {
+                onAction(QuranUiAction.ResetFontSize)
+            },
+            onSelectThemeMode = { mode ->
+                onAction(QuranUiAction.UpdateThemeMode(mode))
+            },
+            onDismiss = {
+                onAction(QuranUiAction.SetAppearanceSheetVisible(false))
+            }
+        )
+
         // Quick Jump Scrubber Bottom Sheet
         QuickJumpBottomSheet(
             isVisible = catalogState.isQuickJumpSheetVisible,
@@ -537,24 +567,56 @@ private fun SingleAyahInspectionView(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        // Return to Catalog Header
-        Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            modifier = Modifier.clickable { onAction(QuranUiAction.BackToCatalog) }
+        // Return to Catalog & Display Settings Header
+        val isDark = LocalIsDarkTheme.current
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onAction(QuranUiAction.BackToCatalog) }
             ) {
-                Text(
-                    text = "← Back to Catalog",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    ),
-                    color = PrimaryGreen
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "← Back to Catalog",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        ),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable { onAction(QuranUiAction.SetAppearanceSheetVisible(true)) },
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = if (isDark) PrimaryGreenDark else PrimaryGreen
+                ) {
+                    Text(
+                        text = "Aa Display",
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        ),
+                        color = if (isDark) SecondaryGold else Color.White,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                    )
+                }
             }
         }
 

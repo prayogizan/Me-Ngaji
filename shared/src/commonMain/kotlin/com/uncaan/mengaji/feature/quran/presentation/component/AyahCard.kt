@@ -32,7 +32,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.uncaan.mengaji.core.audio.AudioState
 import com.uncaan.mengaji.feature.quran.domain.model.Ayah
+import com.uncaan.mengaji.theme.LocalAppearanceSettings
+import com.uncaan.mengaji.theme.LocalIsDarkTheme
+import com.uncaan.mengaji.theme.MushafInkDark
+import com.uncaan.mengaji.theme.MushafPaperDark
+import com.uncaan.mengaji.theme.PrimaryGreen
 import com.uncaan.mengaji.theme.getQuranArabicTextStyle
+import com.uncaan.mengaji.theme.getTranslationTextStyle
 
 /**
  * Elevated card component rendering full Ayah details and integrated audio controls.
@@ -66,6 +72,8 @@ fun AyahCard(
     onStop: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val appearance = LocalAppearanceSettings.current
     val isPlaying = audioState.isPlaying
     val isBuffering = audioState.isBuffering
     val activeBorderColor by animateColorAsState(
@@ -109,15 +117,19 @@ fun AyahCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.04f),
+                            color = if (isDark) {
+                                MushafPaperDark
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.04f)
+                            },
                             shape = RoundedCornerShape(12.dp)
                         )
                         .padding(16.dp)
                 ) {
                     Text(
                         text = ayah.text,
-                        style = getQuranArabicTextStyle(),
-                        color = MaterialTheme.colorScheme.primary,
+                        style = getQuranArabicTextStyle(appearance.arabicFontSizeSp),
+                        color = if (isDark) MushafInkDark else PrimaryGreen,
                         modifier = Modifier.fillMaxWidth(),
                         textAlign = TextAlign.Right
                     )
@@ -145,9 +157,8 @@ fun AyahCard(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = ayah.translation.ifBlank { ayah.text },
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        lineHeight = MaterialTheme.typography.bodyLarge.lineHeight
+                        style = getTranslationTextStyle(appearance.translationFontSizeSp),
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
             }

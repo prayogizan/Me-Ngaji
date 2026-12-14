@@ -6,6 +6,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.uncaan.mengaji.core.domain.model.AppearanceSettings
 import mengaji.shared.generated.resources.Res
 import mengaji.shared.generated.resources.amiri_bold
 import mengaji.shared.generated.resources.amiri_regular
@@ -79,17 +80,51 @@ fun getAppTypography(): Typography {
 /**
  * Returns the dedicated [TextStyle] tailored for rendering Quranic Arabic script.
  *
- * Configures Amiri regular font with relaxed line height (44sp) to ensure diacritics
- * (Harakat / Tashkeel) do not collide.
+ * Configures Amiri regular font with a Harakat-safe proportional line height (`1.75x`)
+ * so Arabic diacritics (*Harakat* / *Tashkeel*) never clip or collide across `18sp..36sp`.
  *
- * @return Quranic Arabic text style.
+ * @param fontSizeSp Desired Quranic Arabic font size in sp. Clamped to `18f..36f`, defaulting to `24f`.
+ * @return Quranic Arabic [TextStyle] with Harakat-safe line height.
+ * @see AppearanceSettings.arabicLineHeightFor
  */
 @Composable
-fun getQuranArabicTextStyle(): TextStyle {
+fun getQuranArabicTextStyle(
+    fontSizeSp: Float = AppearanceSettings.DEFAULT_ARABIC_SP
+): TextStyle {
+    val clamped = AppearanceSettings.clampArabicSp(fontSizeSp)
     return TextStyle(
         fontFamily = getAmiriFontFamily(),
         fontWeight = FontWeight.Normal,
-        fontSize = 24.sp,
-        lineHeight = 44.sp
+        fontSize = clamped.sp,
+        lineHeight = AppearanceSettings.arabicLineHeightFor(clamped).sp
+    )
+}
+
+/**
+ * Returns the dynamic [TextStyle] tailored for rendering Quran verse translations.
+ *
+ * Configures proportional line height (`1.5x`) matching the active translation font scale (`12sp..18sp`).
+ *
+ * @param fontSizeSp Desired translation font size in sp. Clamped to `12f..18f`, defaulting to `14f`.
+ * @return Translation [TextStyle] with proportional line height.
+ * @see AppearanceSettings.translationLineHeightFor
+ */
+@Composable
+fun getTranslationTextStyle(
+    fontSizeSp: Float = AppearanceSettings.DEFAULT_TRANSLATION_SP
+): TextStyle {
+    val clamped = if (!fontSizeSp.isFinite()) {
+        AppearanceSettings.DEFAULT_TRANSLATION_SP
+    } else {
+        fontSizeSp.coerceIn(
+            AppearanceSettings.MIN_TRANSLATION_SP,
+            AppearanceSettings.MAX_TRANSLATION_SP
+        )
+    }
+    return TextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = clamped.sp,
+        lineHeight = AppearanceSettings.translationLineHeightFor(clamped).sp
     )
 }

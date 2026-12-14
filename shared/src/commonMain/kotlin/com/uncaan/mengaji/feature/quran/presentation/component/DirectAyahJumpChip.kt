@@ -43,7 +43,7 @@ fun DirectAyahJumpChip(
     Surface(
         shape = RoundedCornerShape(12.dp),
         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
-        border = BorderStroke(1.dp, PrimaryGreen.copy(alpha = 0.5f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
         modifier = modifier
             .fillMaxWidth()
             .clickable { onJump(surahNumber, ayahNumber) }
@@ -83,7 +83,7 @@ fun DirectAyahJumpChip(
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
                 ),
-                color = PrimaryGreen
+                color = MaterialTheme.colorScheme.primary
             )
         }
     }

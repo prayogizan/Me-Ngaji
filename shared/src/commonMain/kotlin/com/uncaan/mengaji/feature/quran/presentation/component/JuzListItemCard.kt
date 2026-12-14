@@ -77,7 +77,7 @@ fun JuzListItemCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         ),
-                        color = PrimaryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -120,7 +120,7 @@ fun JuzListItemCard(
                         fontSize = 20.sp,
                         lineHeight = 28.sp
                     ),
-                    color = PrimaryGreen,
+                    color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Right
                 )
             }

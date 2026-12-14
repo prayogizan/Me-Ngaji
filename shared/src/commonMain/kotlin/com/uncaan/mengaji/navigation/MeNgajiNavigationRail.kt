@@ -1,6 +1,7 @@
 package com.uncaan.mengaji.navigation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -9,17 +10,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -43,6 +50,7 @@ import org.jetbrains.compose.resources.painterResource
  * @param currentDestination The currently active [NavDestination] in the NavHost backstack.
  * @param onTabSelected Callback invoked when a navigation tab is tapped.
  * @param modifier Layout modifier applied to the rail container.
+ * @param onOpenAppearance Optional callback invoked when the user taps the `Aa` Display & Theme button.
  * @see NavigationTab
  * @see MeNgajiBottomBar
  */
@@ -50,7 +58,8 @@ import org.jetbrains.compose.resources.painterResource
 fun MeNgajiNavigationRail(
     currentDestination: NavDestination?,
     onTabSelected: (NavigationTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onOpenAppearance: (() -> Unit)? = null
 ) {
     NavigationRail(
         modifier = modifier
@@ -104,15 +113,47 @@ fun MeNgajiNavigationRail(
                 },
                 alwaysShowLabel = true,
                 colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = PrimaryGreen,
-                    selectedTextColor = PrimaryGreen,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                    indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
 
             Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        if (onOpenAppearance != null) {
+            Spacer(modifier = Modifier.weight(1f))
+
+            Box(
+                modifier = Modifier
+                    .padding(bottom = 16.dp)
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .semantics {
+                        contentDescription = "Open display and theme settings"
+                        role = Role.Button
+                    }
+                    .clickable(onClick = onOpenAppearance),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                ) {
+                    Text(
+                        text = "Aa",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    )
+                }
+            }
         }
     }
 }

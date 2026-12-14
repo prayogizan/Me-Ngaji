@@ -92,7 +92,7 @@ fun SurahListItemCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 13.sp
                         ),
-                        color = if (isActive) PrimaryGreen else PrimaryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -122,7 +122,7 @@ fun SurahListItemCard(
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = PrimaryGreen,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                             )
                         }
@@ -154,7 +154,7 @@ fun SurahListItemCard(
                         fontSize = 20.sp,
                         lineHeight = 28.sp
                     ),
-                    color = PrimaryGreen,
+                    color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Right
                 )
             }

@@ -55,10 +55,14 @@ Features must be organized by feature domain, with internal clean architecture l
 shared/src/commonMain/kotlin/com/uncaan/mengaji/
 ├── core/
 │   ├── data/
-│   │   └── network/           # Ktor client engine factory, error handling, base config
+│   │   ├── local/             # AppearancePreferencesStorage (expect/actual SharedPreferences / NSUserDefaults)
+│   │   ├── network/           # Ktor client engine factory, error handling, base config
+│   │   └── repository/        # AppearanceRepositoryImpl
 │   ├── domain/
-│   │   └── model/             # Shared domain entities, AppResult/Error wrapper
-│   └── di/                    # Core DI modules (NetworkModule, CoroutineModule)
+│   │   ├── model/             # Shared domain entities (AppConfig, AppResult, AppearanceSettings, AppThemeMode)
+│   │   ├── repository/        # AppearanceRepository (interface)
+│   │   └── usecase/           # ObserveAppearanceSettingsUseCase, UpdateArabicFontSizeUseCase, UpdateThemeModeUseCase, ResetAppearanceFontSizeUseCase
+│   └── di/                    # Core DI modules (CoreModule, PlatformModule, KoinInit)
 ├── feature/
 │   ├── quran/
 │   │   ├── data/
@@ -75,7 +79,7 @@ shared/src/commonMain/kotlin/com/uncaan/mengaji/
 │   │   │   ├── AlQuranScreen.kt
 │   │   │   ├── QuranViewModel.kt
 │   │   │   ├── QuranUiState.kt
-│   │   │   └── component/     # AyahCard, SearchBar, EditionSelector
+│   │   │   └── component/     # AyahCard, SearchBar, EditionSelector, ReaderTopBar, appearance/ (ReaderAppearanceBottomSheet, LiveAyahPreviewCard, DraggableFontSizeScrubber, ThemeModeSelectorRow)
 │   │   └── di/
 │   │       └── QuranModule.kt # Koin module for feature
 │   ├── shalat/
@@ -371,6 +375,12 @@ shared/src/commonTest/kotlin/com/uncaan/mengaji/
 │   ├── audio/
 │   │   ├── AudioStateTest.kt             # AudioState immutable reduction tests
 │   │   └── ContinuousAudioEngineTest.kt  # Queue streaming, repeat mode & speed tests
+│   ├── data/repository/
+│   │   └── AppearanceRepositoryTest.kt   # Hydration, clamping, corrupted payload recovery & persistence
+│   ├── di/
+│   │   └── CoreModuleAppearanceTest.kt   # Koin singleton/usecase resolution for appearance
+│   ├── domain/model/
+│   │   └── AppearanceSettingsTest.kt     # Boundary clamping, 1.75x Harakat line-height & tier labels
 │   └── ui/
 │       └── AdaptiveWindowSizeTest.kt     # Breakpoint mapping (<600dp, 600..839dp, >=840dp)
 ├── feature/
@@ -394,9 +404,11 @@ shared/src/commonTest/kotlin/com/uncaan/mengaji/
 │   │       ├── QuranViewModelCatalogTest.kt          # 114-Surah catalog, search & Quick Jump
 │   │       ├── QuranViewModelReaderTest.kt           # Dual-mode reader transitions & Khushu mode
 │   │       ├── QuranViewModelAdaptiveTest.kt         # Responsive layout state preservation
+│   │       ├── QuranViewModelAppearanceTest.kt       # Sheet toggle, font size, theme & audio non-interruption
 │   │       └── QuranViewModelRecitationTest.kt       # End-to-end recitation user journeys
 │   └── widget/                                       # Glance widget & WorkManager tests
 └── testutil/
+    ├── FakeAppearancePreferencesStorage.kt           # In-memory AppearancePreferencesStorage test double
     ├── FakeLocalRecitationCache.kt                   # In-memory LocalRecitationCache test double
     └── MockHttpClient.kt                             # Ktor MockEngine factory helper
 ```
@@ -419,3 +431,32 @@ In accordance with the `androidMultiplatformLibrary` Gradle plugin in `shared/bu
 ./gradlew :shared:testAndroidHostTest
 ```
 All unit tests in `commonTest` run against the host JVM with zero emulator/simulator requirements.
+
+---
+
+## 13. Reader Appearance, Dynamic Typography & Global Theme Architecture (CMP-7)
+
+MeNgaji provides an app-wide **Display & Theme** personalization system across Android and iOS without interrupting active audio recitation, scroll position, or Mushaf page state:
+
+### 13.1 Domain & Scaling Contracts (`core/domain/model/AppearanceSettings.kt`)
+- **`AppThemeMode`:** `LIGHT`, `DARK`, or `SYSTEM` (with resilient `fromNameOrDefault` fallback to `SYSTEM`).
+- **`AppearanceSettings`:** Pure Kotlin domain entity clamping Arabic typography to `18sp..36sp` (`DEFAULT = 24sp`) and deriving:
+  - **Harakat-Safe Line Height:** `lineHeight = arabicFontSizeSp * 1.75f` (preventing diacritic/Tashkeel vertical clipping across `18sp..36sp`).
+  - **Proportional Translation Scaling:** Linear mapping onto `12sp..18sp` (`DEFAULT = 14sp`, `1.5x` line-height).
+  - **5 Tactile Detents & Tier Labels:** `XS (18sp)`, `S (21sp)`, `Default (24sp)`, `L (30sp)`, `XL (36sp)`.
+
+### 13.2 Cross-Platform Persistence (`AppearancePreferencesStorage`)
+- Follows the **Interface + `expect class Platform*` + Koin `bind`** pattern:
+  - **Android (`androidMain`):** `SharedPreferences` (`"mengaji_appearance_prefs"`, `Context.MODE_PRIVATE`).
+  - **iOS (`iosMain`):** `NSUserDefaults.standardUserDefaults` (guarding `objectForKey != null` before reading floats).
+- `AppearanceRepositoryImpl` hydrates initial settings synchronously on construction so the very first UI frame renders with the user's saved theme and font scale (preventing light-to-dark flash on cold start).
+
+### 13.3 Global Theme & Ambient Typography Propagation (`theme/Theme.kt`, `theme/Type.kt`, `App.kt`)
+- `App.kt` observes `ObserveAppearanceSettingsUseCase()` (with `LocalInspectionMode` guard for safe Compose Previews), resolves `isDarkTheme`, and supplies `MeNgajiTheme(darkTheme = isDarkTheme, appearanceSettings = appearanceSettings)`.
+- `MeNgajiTheme` provides `LocalAppearanceSettings` and `LocalIsDarkTheme` via `compositionLocalOf` so readers (`VerseListReader`, `AyahCard`, `MushafPageCanvas`, `DualMushafSpreadReader`) consume `getQuranArabicTextStyle(appearance.arabicFontSizeSp)` and `getTranslationTextStyle(appearance.translationFontSizeSp)` cleanly.
+- Leaf composables read `LocalIsDarkTheme.current` instead of calling `isSystemInDarkTheme()` directly so explicit Light/Dark overrides remain 100% synchronized.
+
+### 13.4 Tactile Scrubber & Bottom Sheet (`feature/quran/presentation/component/appearance/`)
+- `ReaderTopBar` exposes the `Aa Display` (or `Aa Display · 32sp`) pill adjacent to `⚡ Quick Jump`.
+- `ReaderAppearanceBottomSheet` holds local draft font state during active drag so `LiveAyahPreviewCard` (*Al-Fatihah 1:1*) renders at 60fps with zero disk I/O, committing to `AppearanceRepository` on drag release, tap-to-seek, or `A−`/`A+`/`Reset` button tap.
+- `DraggableFontSizeScrubber` uses a custom `BoxWithConstraints` + `Canvas` + `pointerInput` track with `HapticFeedbackType.TextHandleMove` at detent crossings, an animated thumb with translucent Emerald halo and Gold ring, a floating readout tooltip anchored above the thumb, `48.dp` flanking steppers, and TalkBack/VoiceOver `setProgress` semantics.

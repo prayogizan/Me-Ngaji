@@ -1,5 +1,6 @@
 package com.uncaan.mengaji.feature.quran.presentation
 
+import com.uncaan.mengaji.core.domain.model.AppThemeMode
 import com.uncaan.mengaji.feature.quran.domain.model.Ayah
 import com.uncaan.mengaji.feature.quran.domain.model.AyahBookmark
 import com.uncaan.mengaji.feature.quran.domain.model.JuzCatalogData
@@ -101,6 +102,7 @@ data class QuranCatalogState(
  * @property highlightedAyahNumber The 1-indexed ordinal position of the Ayah focused and highlighted via deep link, or `null`.
  * @property isKhushuMode True if distraction-free immersive reading mode is toggled (hides top bar and bottom dock).
  * @property actionSheetAyah The [Ayah] currently selected for contextual operations in [AyahActionBottomSheet], or `null` if closed.
+ * @property isAppearanceSheetVisible True if the **Display & Theme** appearance bottom sheet is currently open.
  * @property isReaderLoading True if Surah detail or Mushaf page data is actively being fetched.
  * @property readerError Error message if loading the Surah or Mushaf page fails, or `null`.
  * @see ReaderMode
@@ -122,6 +124,7 @@ data class QuranReaderState(
     val highlightedAyahNumber: Int? = null,
     val isKhushuMode: Boolean = false,
     val actionSheetAyah: Ayah? = null,
+    val isAppearanceSheetVisible: Boolean = false,
     val isReaderLoading: Boolean = false,
     val readerError: String? = null
 )
@@ -391,4 +394,34 @@ sealed interface QuranUiAction {
 
     /** Skips audio playback to the previous verse in the active queue. */
     data object SkipToPreviousVerse : QuranUiAction
+
+    // ==========================================
+    // Reader Appearance & Theme Actions (CMP-7)
+    // ==========================================
+
+    /**
+     * Shows or hides the **Display & Theme** reader appearance bottom sheet without interrupting playback.
+     *
+     * @property visible True to open the appearance sheet, false to dismiss.
+     */
+    data class SetAppearanceSheetVisible(val visible: Boolean) : QuranUiAction
+
+    /**
+     * Commits and persists an updated Quranic Arabic font size (with proportional translation scaling).
+     *
+     * @property sizeSp Desired Arabic font size in sp (`18f..36f`).
+     */
+    data class UpdateArabicFontSize(val sizeSp: Float) : QuranUiAction
+
+    /**
+     * Resets Arabic and translation font sizes back to defaults (`24sp` / `14sp`) while preserving theme mode.
+     */
+    data object ResetFontSize : QuranUiAction
+
+    /**
+     * Updates and persists the application-wide [AppThemeMode].
+     *
+     * @property mode The selected [AppThemeMode] (`LIGHT`, `DARK`, or `SYSTEM`).
+     */
+    data class UpdateThemeMode(val mode: AppThemeMode) : QuranUiAction
 }

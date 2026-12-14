@@ -44,9 +44,14 @@ import com.uncaan.mengaji.feature.quran.domain.model.Ayah
 import com.uncaan.mengaji.feature.quran.domain.model.SurahDetail
 import com.uncaan.mengaji.feature.quran.presentation.QuranReaderState
 import com.uncaan.mengaji.feature.quran.presentation.QuranUiAction
+import com.uncaan.mengaji.theme.LocalAppearanceSettings
+import com.uncaan.mengaji.theme.LocalIsDarkTheme
+import com.uncaan.mengaji.theme.MushafInkDark
+import com.uncaan.mengaji.theme.MushafPaperDark
 import com.uncaan.mengaji.theme.PrimaryGreen
 import com.uncaan.mengaji.theme.SecondaryGold
 import com.uncaan.mengaji.theme.getQuranArabicTextStyle
+import com.uncaan.mengaji.theme.getTranslationTextStyle
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
@@ -197,7 +202,7 @@ fun SurahOrnamentalHeader(
                 Text(
                     text = surahDetail.name,
                     style = getQuranArabicTextStyle().copy(fontSize = 28.sp),
-                    color = PrimaryGreen,
+                    color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -234,7 +239,7 @@ fun SurahOrnamentalHeader(
                     Text(
                         text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
                         style = getQuranArabicTextStyle().copy(fontSize = 22.sp),
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -263,6 +268,8 @@ fun VerseListItemCard(
     onActionClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val appearance = LocalAppearanceSettings.current
     val isCardActive = isReciting || isHighlighted
     val borderColor by animateColorAsState(
         targetValue = if (isCardActive) SecondaryGold else Color.Transparent,
@@ -303,7 +310,7 @@ fun VerseListItemCard(
                     // Verse Coordinate Pill (e.g. 1:2 • P.1)
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = PrimaryGreen.copy(alpha = 0.1f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                     ) {
                         Text(
                             text = "${ayah.surahNumber}:${ayah.numberInSurah} • P.${ayah.page}",
@@ -311,7 +318,7 @@ fun VerseListItemCard(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp
                             ),
-                            color = PrimaryGreen,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -380,15 +387,19 @@ fun VerseListItemCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.03f),
+                            color = if (isDark) {
+                                MushafPaperDark
+                            } else {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.04f)
+                            },
                             shape = RoundedCornerShape(12.dp)
                         )
                         .padding(14.dp)
                 ) {
                     Text(
                         text = "$displayArabicText ۝${toArabicIndic(ayah.numberInSurah)}",
-                        style = getQuranArabicTextStyle().copy(fontSize = 24.sp, lineHeight = 44.sp),
-                        color = PrimaryGreen,
+                        style = getQuranArabicTextStyle(appearance.arabicFontSizeSp),
+                        color = if (isDark) MushafInkDark else PrimaryGreen,
                         textAlign = TextAlign.Right,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -401,10 +412,7 @@ fun VerseListItemCard(
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Text(
                     text = ayah.translation,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp
-                    ),
+                    style = getTranslationTextStyle(appearance.translationFontSizeSp),
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }

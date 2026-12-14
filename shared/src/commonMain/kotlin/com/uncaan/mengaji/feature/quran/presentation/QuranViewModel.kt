@@ -7,9 +7,13 @@ import com.uncaan.mengaji.core.audio.AudioRepeatMode
 import com.uncaan.mengaji.core.audio.AudioState
 import com.uncaan.mengaji.core.audio.AudioTrack
 import com.uncaan.mengaji.core.domain.model.AppResult
+import com.uncaan.mengaji.core.domain.model.AppearanceSettings
+import com.uncaan.mengaji.core.domain.usecase.ObserveAppearanceSettingsUseCase
+import com.uncaan.mengaji.core.domain.usecase.ResetAppearanceFontSizeUseCase
+import com.uncaan.mengaji.core.domain.usecase.UpdateArabicFontSizeUseCase
+import com.uncaan.mengaji.core.domain.usecase.UpdateThemeModeUseCase
 import com.uncaan.mengaji.currentTimeMillis
 import com.uncaan.mengaji.feature.quran.domain.model.Ayah
-import com.uncaan.mengaji.currentTimeMillis
 import com.uncaan.mengaji.feature.quran.domain.model.AyahBookmark
 import com.uncaan.mengaji.feature.quran.domain.model.JuzCatalogData
 import com.uncaan.mengaji.feature.quran.domain.model.LastReadProgress
@@ -50,6 +54,10 @@ import kotlinx.coroutines.launch
  * @property getSurahDetailUseCase Optional use case for retrieving complete Surah details with verses.
  * @property getMushafPageUseCase Optional use case for retrieving 604-page Medina Mushaf pages.
  * @property saveLastReadUseCase Optional use case for persisting recitation progress.
+ * @property observeAppearanceSettingsUseCase Optional use case for observing global appearance settings.
+ * @property updateArabicFontSizeUseCase Optional use case for persisting Quranic Arabic font size changes.
+ * @property updateThemeModeUseCase Optional use case for persisting global theme mode changes.
+ * @property resetAppearanceFontSizeUseCase Optional use case for resetting typography scale to defaults.
  * @see GetAyahUseCase
  * @see AudioPlayer
  * @see AudioState
@@ -67,7 +75,11 @@ class QuranViewModel(
     private val toggleBookmarkUseCase: ToggleBookmarkUseCase? = null,
     private val getSurahDetailUseCase: GetSurahDetailUseCase? = null,
     private val getMushafPageUseCase: GetMushafPageUseCase? = null,
-    private val saveLastReadUseCase: SaveLastReadUseCase? = null
+    private val saveLastReadUseCase: SaveLastReadUseCase? = null,
+    private val observeAppearanceSettingsUseCase: ObserveAppearanceSettingsUseCase? = null,
+    private val updateArabicFontSizeUseCase: UpdateArabicFontSizeUseCase? = null,
+    private val updateThemeModeUseCase: UpdateThemeModeUseCase? = null,
+    private val resetAppearanceFontSizeUseCase: ResetAppearanceFontSizeUseCase? = null
 ) : ViewModel() {
 
     private val directAyahPattern = Regex("""^\s*(\d{1,3})\s*:\s*(\d{1,3})\s*$""")
@@ -98,6 +110,10 @@ class QuranViewModel(
 
     /** Observable audio playback state emitted from the cross-platform audio engine. */
     val audioState: StateFlow<AudioState> = audioPlayer.audioState
+
+    /** Observable app-wide reader appearance settings (typography scale and theme mode). */
+    val appearanceSettings: StateFlow<AppearanceSettings> =
+        observeAppearanceSettingsUseCase?.invoke() ?: MutableStateFlow(AppearanceSettings()).asStateFlow()
 
     private var lastSearchedReference: String = ""
 
@@ -220,7 +236,8 @@ class QuranViewModel(
                         isReaderActive = false,
                         isKhushuMode = false,
                         highlightedAyahNumber = null,
-                        actionSheetAyah = null
+                        actionSheetAyah = null,
+                        isAppearanceSheetVisible = false
                     )
                 }
             }
@@ -295,6 +312,26 @@ class QuranViewModel(
             }
             QuranUiAction.SkipToPreviousVerse -> {
                 audioPlayer.skipToPrevious()
+            }
+
+            // Reader Appearance & Theme Actions (CMP-7)
+            is QuranUiAction.SetAppearanceSheetVisible -> {
+                _readerState.update { it.copy(isAppearanceSheetVisible = action.visible) }
+            }
+            is QuranUiAction.UpdateArabicFontSize -> {
+                viewModelScope.launch {
+                    updateArabicFontSizeUseCase?.invoke(action.sizeSp)
+                }
+            }
+            QuranUiAction.ResetFontSize -> {
+                viewModelScope.launch {
+                    resetAppearanceFontSizeUseCase?.invoke()
+                }
+            }
+            is QuranUiAction.UpdateThemeMode -> {
+                viewModelScope.launch {
+                    updateThemeModeUseCase?.invoke(action.mode)
+                }
             }
         }
     }

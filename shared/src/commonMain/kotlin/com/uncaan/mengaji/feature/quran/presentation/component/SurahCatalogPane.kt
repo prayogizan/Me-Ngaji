@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,16 +22,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.uncaan.mengaji.core.domain.model.AppearanceSettings
 import com.uncaan.mengaji.feature.quran.presentation.QuranCatalogState
 import com.uncaan.mengaji.feature.quran.presentation.QuranUiAction
 import com.uncaan.mengaji.feature.quran.presentation.model.CatalogTab
+import com.uncaan.mengaji.theme.LocalAppearanceSettings
+import com.uncaan.mengaji.theme.LocalIsDarkTheme
 import com.uncaan.mengaji.theme.MeNgajiTheme
 import com.uncaan.mengaji.theme.PrimaryGreen
+import com.uncaan.mengaji.theme.PrimaryGreenDark
+import com.uncaan.mengaji.theme.SecondaryGold
+import kotlin.math.roundToInt
 
 /**
  * Master catalog composable pane for Quran exploration, embodying Figma Screen 01 (`node-id=1-25`).
@@ -82,7 +94,7 @@ fun SurahCatalogPane(
                             fontWeight = FontWeight.Bold,
                             fontSize = if (isSplitPane) 18.sp else 22.sp
                         ),
-                        color = PrimaryGreen
+                        color = MaterialTheme.colorScheme.primary
                     )
 
                     if (isSplitPane) {
@@ -96,29 +108,81 @@ fun SurahCatalogPane(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.sp
                                 ),
-                                color = PrimaryGreen,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
                         }
                     } else {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f),
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    onAction(QuranUiAction.SetQuickJumpSheetVisible(true))
-                                }
+                        val appearance = LocalAppearanceSettings.current
+                        val isDark = LocalIsDarkTheme.current
+                        val arabicSp = appearance.arabicFontSizeSp.roundToInt()
+                        val displayLabel = if (arabicSp != AppearanceSettings.DEFAULT_ARABIC_SP.roundToInt()) {
+                            "Aa · ${arabicSp}sp"
+                        } else {
+                            "Aa Display"
+                        }
+
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                text = "⚡ Quick Jump",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp
-                                ),
-                                color = PrimaryGreen,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .semantics {
+                                        contentDescription = "Open display and theme settings"
+                                        role = Role.Button
+                                    }
+                                    .clickable {
+                                        onAction(QuranUiAction.SetAppearanceSheetVisible(true))
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isDark) PrimaryGreenDark else PrimaryGreen
+                                ) {
+                                    Text(
+                                        text = displayLabel,
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp
+                                        ),
+                                        color = if (isDark) SecondaryGold else Color.White,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+
+                            Box(
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .semantics {
+                                        contentDescription = "Open quick jump scrubber"
+                                        role = Role.Button
+                                    }
+                                    .clickable {
+                                        onAction(QuranUiAction.SetQuickJumpSheetVisible(true))
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f)
+                                ) {
+                                    Text(
+                                        text = "⚡ Quick Jump",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 11.sp
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }

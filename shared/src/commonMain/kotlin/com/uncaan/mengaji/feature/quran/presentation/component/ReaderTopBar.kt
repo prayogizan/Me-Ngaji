@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -28,14 +29,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.uncaan.mengaji.core.domain.model.AppearanceSettings
 import com.uncaan.mengaji.feature.quran.domain.model.ReaderMode
 import com.uncaan.mengaji.feature.quran.presentation.QuranReaderState
 import com.uncaan.mengaji.feature.quran.presentation.QuranUiAction
+import com.uncaan.mengaji.theme.LocalAppearanceSettings
+import com.uncaan.mengaji.theme.LocalIsDarkTheme
 import com.uncaan.mengaji.theme.PrimaryGreen
+import com.uncaan.mengaji.theme.PrimaryGreenDark
+import com.uncaan.mengaji.theme.SecondaryGold
+import kotlin.math.roundToInt
 
 /**
  * Top navigation and mode-switching app bar for the Quran recitation reader interface.
@@ -102,7 +113,7 @@ fun ReaderTopBar(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp
                                     ),
-                                    color = PrimaryGreen
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -122,7 +133,7 @@ fun ReaderTopBar(
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp
                                     ),
-                                    color = PrimaryGreen
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
                         }
@@ -184,28 +195,83 @@ fun ReaderTopBar(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                // Bottom row with Quick Jump shortcut pill
+                // Bottom row with Display & Theme pill adjacent to Quick Jump shortcut pill
+                val appearance = LocalAppearanceSettings.current
+                val isDark = LocalIsDarkTheme.current
+                val currentArabicSp = appearance.arabicFontSizeSp.roundToInt()
+                val isCustomFontSize = currentArabicSp != AppearanceSettings.DEFAULT_ARABIC_SP.roundToInt()
+                val displayPillText = if (isCustomFontSize) {
+                    "Aa Display · ${currentArabicSp}sp"
+                } else {
+                    "Aa Display"
+                }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                        modifier = Modifier.clickable { onAction(QuranUiAction.SetQuickJumpSheetVisible(true)) }
+                    // Display & Theme Appearance Pill (CMP-703)
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .semantics {
+                                contentDescription = "Open display and theme settings"
+                                role = Role.Button
+                            }
+                            .clickable { onAction(QuranUiAction.SetAppearanceSheetVisible(true)) },
+                        contentAlignment = Alignment.Center
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = if (isDark) PrimaryGreenDark else PrimaryGreen
                         ) {
-                            Text(
-                                text = "⚡ Quick Jump",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 11.sp
-                                ),
-                                color = PrimaryGreen
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = displayPillText,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = if (isDark) SecondaryGold else Color.White
+                                )
+                            }
+                        }
+                    }
+
+                    // Quick Jump Shortcut Pill
+                    Box(
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .semantics {
+                                contentDescription = "Open quick jump scrubber"
+                                role = Role.Button
+                            }
+                            .clickable { onAction(QuranUiAction.SetQuickJumpSheetVisible(true)) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "⚡ Quick Jump",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp
+                                    ),
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }

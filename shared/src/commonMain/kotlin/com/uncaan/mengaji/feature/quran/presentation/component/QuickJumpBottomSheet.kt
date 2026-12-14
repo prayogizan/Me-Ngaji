@@ -339,8 +339,8 @@ private fun MushafPageScrubberContent(
             onValueChange = { pageSliderValue = it },
             valueRange = 1f..604f,
             colors = SliderDefaults.colors(
-                thumbColor = PrimaryGreen,
-                activeTrackColor = PrimaryGreen,
+                thumbColor = MaterialTheme.colorScheme.primary,
+                activeTrackColor = MaterialTheme.colorScheme.primary,
                 inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
             ),
             modifier = Modifier.fillMaxWidth()
@@ -413,7 +413,7 @@ private fun JuzGridContent(
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 16.sp
                             ),
-                            color = PrimaryGreen
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }

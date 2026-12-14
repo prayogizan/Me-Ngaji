@@ -1,8 +1,10 @@
 package com.uncaan.mengaji
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
@@ -39,7 +41,21 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(
                 deepLink = deepLinkState,
-                onDeepLinkConsumed = { deepLinkState = null }
+                onDeepLinkConsumed = { deepLinkState = null },
+                onDarkThemeChanged = { isDark ->
+                    enableEdgeToEdge(
+                        statusBarStyle = if (isDark) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        },
+                        navigationBarStyle = if (isDark) {
+                            SystemBarStyle.dark(Color.TRANSPARENT)
+                        } else {
+                            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                        }
+                    )
+                }
             )
         }
     }

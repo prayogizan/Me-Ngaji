@@ -10,8 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.uncaan.mengaji.theme.LocalIsDarkTheme
 import com.uncaan.mengaji.theme.SecondaryGold
 import com.uncaan.mengaji.theme.SecondaryGoldLight
+import com.uncaan.mengaji.theme.TextPrimaryLight
 
 /**
  * Status badge displaying the "Coming Soon" tag.
@@ -25,9 +27,10 @@ import com.uncaan.mengaji.theme.SecondaryGoldLight
 fun ShalatComingSoonBadge(
     modifier: Modifier = Modifier
 ) {
+    val isDark = LocalIsDarkTheme.current
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = SecondaryGoldLight.copy(alpha = 0.45f),
+        color = if (isDark) SecondaryGold.copy(alpha = 0.18f) else SecondaryGoldLight.copy(alpha = 0.45f),
         border = BorderStroke(1.dp, SecondaryGold),
         modifier = modifier
     ) {
@@ -35,7 +38,7 @@ fun ShalatComingSoonBadge(
             text = "Coming Soon",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = if (isDark) SecondaryGold else TextPrimaryLight,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
     }

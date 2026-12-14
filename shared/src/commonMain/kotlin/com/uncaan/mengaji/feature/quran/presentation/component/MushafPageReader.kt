@@ -43,6 +43,14 @@ import com.uncaan.mengaji.feature.quran.domain.model.Ayah
 import com.uncaan.mengaji.feature.quran.domain.model.MushafPage
 import com.uncaan.mengaji.feature.quran.presentation.QuranReaderState
 import com.uncaan.mengaji.feature.quran.presentation.QuranUiAction
+import com.uncaan.mengaji.theme.LocalAppearanceSettings
+import com.uncaan.mengaji.theme.LocalIsDarkTheme
+import com.uncaan.mengaji.theme.MushafInkDark
+import com.uncaan.mengaji.theme.MushafInkLight
+import com.uncaan.mengaji.theme.MushafMutedDark
+import com.uncaan.mengaji.theme.MushafMutedLight
+import com.uncaan.mengaji.theme.MushafPaperDark
+import com.uncaan.mengaji.theme.MushafPaperLight
 import com.uncaan.mengaji.theme.PrimaryGreen
 import com.uncaan.mengaji.theme.SecondaryGold
 import com.uncaan.mengaji.theme.getQuranArabicTextStyle
@@ -163,12 +171,18 @@ fun MushafPageCanvas(
     onRetry: (() -> Unit)? = null
 ) {
     val scrollState = rememberScrollState()
+    val isDark = LocalIsDarkTheme.current
+    val appearance = LocalAppearanceSettings.current
+    val paperColor = if (isDark) MushafPaperDark else MushafPaperLight
+    val inkColor = if (isDark) MushafInkDark else MushafInkLight
+    val mutedTextColor = if (isDark) MushafMutedDark else MushafMutedLight
+    val accentColor = MaterialTheme.colorScheme.primary
 
     // Outer Illuminated Mushaf Border (Gold & Emerald Accents)
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFFFFDF7)) // Warm Cream Authentic Mushaf Paper
+            .background(paperColor)
             .border(
                 width = 3.dp,
                 color = SecondaryGold.copy(alpha = 0.6f),
@@ -183,7 +197,7 @@ fun MushafPageCanvas(
                 .fillMaxSize()
                 .border(
                     width = 1.dp,
-                    color = PrimaryGreen.copy(alpha = 0.4f),
+                    color = accentColor.copy(alpha = 0.4f),
                     shape = RoundedCornerShape(12.dp)
                 )
                 .padding(12.dp)
@@ -199,7 +213,7 @@ fun MushafPageCanvas(
                     if (!headerBadgeText.isNullOrBlank()) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = PrimaryGreen.copy(alpha = 0.12f),
+                            color = accentColor.copy(alpha = 0.12f),
                             border = BorderStroke(1.dp, SecondaryGold.copy(alpha = 0.6f)),
                             modifier = Modifier.padding(bottom = 8.dp)
                         ) {
@@ -210,7 +224,7 @@ fun MushafPageCanvas(
                                     fontSize = 11.sp,
                                     letterSpacing = 0.5.sp
                                 ),
-                                color = PrimaryGreen,
+                                color = accentColor,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -225,21 +239,21 @@ fun MushafPageCanvas(
                         Text(
                             text = "الجزء ${toArabicIndic(pageData.juzNumber)}",
                             style = getQuranArabicTextStyle().copy(fontSize = 14.sp),
-                            color = PrimaryGreen,
+                            color = accentColor,
                             fontWeight = FontWeight.Bold
                         )
 
                         Text(
                             text = if (headerBadgeText == null) "◀ Swipe for Page ${pageNumber + 1} ▶" else "Medina Mushaf",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = Color(0xFF8C7A58)
+                            color = mutedTextColor
                         )
 
                         val firstSurahName = pageData.surahs.firstOrNull()?.name ?: ""
                         Text(
                             text = firstSurahName,
                             style = getQuranArabicTextStyle().copy(fontSize = 14.sp),
-                            color = PrimaryGreen,
+                            color = accentColor,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -283,11 +297,12 @@ fun MushafPageCanvas(
                             ) {
                                 Text(
                                     text = "$cleanText ۝${toArabicIndic(ayah.numberInSurah)}",
-                                    style = getQuranArabicTextStyle().copy(
-                                        fontSize = 22.sp,
-                                        lineHeight = 44.sp
-                                    ),
-                                    color = if (isReciting) PrimaryGreen else Color(0xFF1B1C1B),
+                                    style = getQuranArabicTextStyle(appearance.arabicFontSizeSp),
+                                    color = if (isReciting) {
+                                        if (isDark) SecondaryGold else PrimaryGreen
+                                    } else {
+                                        inkColor
+                                    },
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -304,7 +319,7 @@ fun MushafPageCanvas(
                         text = footerText ?: "— Page $pageNumber of 604 (Tap canvas to toggle Khushu' immersive mode) —",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,
-                            color = Color(0xFF7A7060)
+                            color = mutedTextColor
                         ),
                         textAlign = TextAlign.Center
                     )
@@ -332,14 +347,14 @@ fun MushafPageCanvas(
                             Spacer(modifier = Modifier.height(12.dp))
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = PrimaryGreen,
+                                color = accentColor,
                                 modifier = Modifier.clickable { onRetry() }
                             ) {
                                 Text(
                                     text = "Retry Page $pageNumber",
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        color = MaterialTheme.colorScheme.onPrimary
                                     ),
                                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                                 )
@@ -352,7 +367,7 @@ fun MushafPageCanvas(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = PrimaryGreen)
+                    CircularProgressIndicator(color = accentColor)
                 }
             }
         }
@@ -367,10 +382,11 @@ fun InlineSurahHeaderBanner(
     surahSummary: com.uncaan.mengaji.feature.quran.domain.model.SurahSummary,
     modifier: Modifier = Modifier
 ) {
+    val accentColor = MaterialTheme.colorScheme.primary
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(10.dp),
-        color = PrimaryGreen.copy(alpha = 0.08f),
+        color = accentColor.copy(alpha = 0.10f),
         border = androidx.compose.foundation.BorderStroke(1.dp, SecondaryGold.copy(alpha = 0.5f))
     ) {
         Column(
@@ -382,7 +398,7 @@ fun InlineSurahHeaderBanner(
             Text(
                 text = "۞ سُورَةُ ${surahSummary.name} ۞",
                 style = getQuranArabicTextStyle().copy(fontSize = 18.sp),
-                color = PrimaryGreen,
+                color = accentColor,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
@@ -392,7 +408,7 @@ fun InlineSurahHeaderBanner(
                 Text(
                     text = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ",
                     style = getQuranArabicTextStyle().copy(fontSize = 16.sp),
-                    color = PrimaryGreen,
+                    color = accentColor,
                     textAlign = TextAlign.Center
                 )
             }

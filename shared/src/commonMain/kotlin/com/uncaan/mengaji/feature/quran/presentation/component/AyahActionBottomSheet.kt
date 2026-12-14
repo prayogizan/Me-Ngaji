@@ -87,7 +87,7 @@ fun AyahActionBottomSheet(
 
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = PrimaryGreen.copy(alpha = 0.12f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Text(
                         text = "Page ${ayah.page} • Juz ${ayah.juz}",
@@ -95,7 +95,7 @@ fun AyahActionBottomSheet(
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp
                         ),
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }

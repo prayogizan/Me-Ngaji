@@ -128,7 +128,7 @@ fun BookmarkListItemCard(
                             fontSize = 16.sp,
                             lineHeight = 24.sp
                         ),
-                        color = PrimaryGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         textAlign = TextAlign.Right,
@@ -166,7 +166,7 @@ fun BookmarksEmptyState(modifier: Modifier = Modifier) {
                     Icon(
                         painter = painterResource(Res.drawable.ic_quran),
                         contentDescription = null,
-                        tint = PrimaryGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(32.dp)
                     )
                 }
