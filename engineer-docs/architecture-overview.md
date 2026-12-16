@@ -79,9 +79,26 @@ shared/src/commonMain/kotlin/com/uncaan/mengaji/
 │   │   └── di/
 │   │       └── QuranModule.kt # Koin module for feature
 │   ├── shalat/
-│   │   └── presentation/
-│   │       ├── ShalatScheduleScreen.kt
-│   │       └── component/
+│   │   ├── data/
+│   │   │   ├── local/         # ShalatPreferencesStorage (expect/actual), OfflineCityCatalog
+│   │   │   ├── mapper/        # ShalatMapper.kt (DTO <-> Domain)
+│   │   │   ├── model/         # ShalatStorageDtos.kt (@Serializable)
+│   │   │   ├── notification/  # AdhanScheduler (expect/actual)
+│   │   │   ├── repository/    # ShalatRepositoryImpl
+│   │   │   └── sensor/        # LocationProvider & CompassSensorProvider (expect/actual)
+│   │   ├── domain/
+│   │   │   ├── engine/        # AstronomicalPrayerCalculator, QiblaBearingCalculator, HijriCalendarConverter
+│   │   │   ├── model/         # PrayerType, CalculationMethod, AsrMethod, HighLatitudeRule, UserLocation, HijriDate, AdhanPreferences, DailyPrayerSchedule, QiblaTelemetry
+│   │   │   ├── repository/    # ShalatRepository (interface)
+│   │   │   └── usecase/       # GetDailyScheduleUseCase, ObserveQiblaCompassUseCase, UpdateAdhanPreferenceUseCase, TogglePrayerCheckInUseCase, ResolveLocationUseCase
+│   │   ├── presentation/
+│   │   │   ├── ShalatScheduleScreen.kt
+│   │   │   ├── ShalatViewModel.kt
+│   │   │   ├── ShalatUiState.kt
+│   │   │   ├── ShalatUiAction.kt
+│   │   │   └── component/     # ShalatModeSwitch, NextPrayerHeroCard, DateStripRow, PrayerRowCard, SunriseDividerRow, QiblaCompassDial, QiblaCompassPane, QiblaGuidanceComponents, AdhanPreferencesBottomSheet, CalculationMethodBottomSheet, LocationPickerBottomSheet
+│   │   └── di/
+│   │       └── ShalatModule.kt
 │   └── widget/
 │       ├── data/
 │       │   ├── model/         # DailyAyahResponseDto, DailyAyahEditionDto
@@ -99,8 +116,13 @@ shared/src/commonMain/kotlin/com/uncaan/mengaji/
 └── theme/                     # Colors, Typography, Shapes, Theme composable
 
 androidApp/src/main/kotlin/com/uncaan/mengaji/
-├── MeNgajiApplication.kt      # App entry point, Koin init, WorkManager scheduling
+├── MeNgajiApplication.kt      # App entry point, Koin init, WorkManager & Adhan channels
 ├── MainActivity.kt            # Compose host activity
+├── shalat/
+│   ├── AdhanNotificationChannels.kt # Android O+ Adhan & Chime notification channels
+│   ├── AdhanAlarmReceiver.kt        # BroadcastReceiver firing prayer notifications
+│   ├── AdhanBootReceiver.kt         # Restores alarms on boot, timezone, clock & app update
+│   └── AdhanRescheduleWorker.kt     # 24h periodic WorkManager rescheduler & AdhanWorkScheduler
 └── widget/
     ├── DailyAyahWidgetProvider.kt # Responsive Glance AppWidget provider
     ├── DailyAyahWidgetReceiver.kt # BroadcastReceiver for widget lifecycle
@@ -419,3 +441,24 @@ In accordance with the `androidMultiplatformLibrary` Gradle plugin in `shared/bu
 ./gradlew :shared:testAndroidHostTest
 ```
 All unit tests in `commonTest` run against the host JVM with zero emulator/simulator requirements.
+
+---
+
+## 13. Daily Shalat Schedule, Qibla Compass & Adhan Alerts Architecture (CMP-8)
+
+MeNgaji implements an offline-first Islamic prayer timetable, 60fps True-North Qibla Direction Compass, and customizable per-prayer Adhan alert system across Android and iOS:
+
+### 13.1 Offline Astronomical & Geospatial Domain Engines
+- **`AstronomicalPrayerCalculator`:** Pure Kotlin solar ephemeris engine computing Julian Date, solar declination, Equation of Time, and hour-angle depressions with two-pass refinement. Supports 6 regional methods (`Kemenag RI`, `MWL`, `ISNA`, `Umm al-Qura`, `Egyptian`, `Karachi`), `Shafi'i` vs `Hanafi` Asr shadow factors, `HighLatitudeRule` fallbacks (`|lat| > 48.5°`), and per-prayer manual minute offsets (`-10..+10`).
+- **`QiblaBearingCalculator`:** Spherical Great Circle forward azimuth to the Holy Kaaba (`21.4225° N, 39.8262° E`), Haversine distance, wrap-safe circular exponential low-pass smoothing (`alpha = 0.15f`), and `±3°` alignment lock evaluation.
+- **`HijriCalendarConverter`:** Offline tabular Kuwaiti Gregorian-to-Hijri conversion supporting `-2..+2` lunar sighting adjustments.
+
+### 13.2 Cross-Platform Hardware & Persistence Abstractions (`expect/actual`)
+- **`ShalatPreferencesStorage`:** On-device JSON persistence (`SharedPreferences` / `NSUserDefaults`) for user location, `ShalatSettings`, and 30-day rolling prayer check-ins with corrupted payload recovery.
+- **`LocationProvider` + `OfflineCityCatalog`:** Framework `LocationManager` (Android, zero GMS bloat) and `CLLocationManager` (iOS) with instant fallback to a bundled 41-city offline catalog when GPS permission is denied.
+- **`CompassSensorProvider`:** `callbackFlow`-backed True-North heading streams (`SensorManager` + `GeomagneticField` WMM declination on Android; `CLHeading.trueHeading` on iOS) bound to Compose `LifecycleResumeEffect` for zero idle battery drain.
+- **`AdhanScheduler`:** Android `AlarmManager` (`setExactAndAllowWhileIdle` with `setAndAllowWhileIdle` fallback if `SCHEDULE_EXACT_ALARM` is revoked) + `AdhanBootReceiver` + 24h `AdhanRescheduleWorker`; iOS `UNUserNotificationCenter` rolling 6-day queue capped at `<= 60` pending notifications.
+
+### 13.3 Adaptive Layout & Theme Parity
+- **Compact (`< 600.dp`):** Single-pane scroll with 2-way `ShalatModeSwitch` (`Prayer Times` | `Qibla Compass`), `NextPrayerHeroCard`, 7-day `DateStripRow`, 5 fard `PrayerRowCard`s + `SunriseDividerRow`, and top-bar Settings gear trigger.
+- **Medium & Expanded (`>= 600.dp`):** Simultaneous Master-Detail split-pane separated by `FOLDABLE_HINGE_GUTTER` (`16.dp`) alongside `MeNgajiNavigationRail`.

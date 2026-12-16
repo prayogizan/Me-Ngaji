@@ -3,6 +3,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
         android:name=".MeNgajiApplication"
@@ -41,6 +46,25 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/daily_ayah_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".shalat.AdhanAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.uncaan.mengaji.ACTION_ADHAN_ALARM" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".shalat.AdhanBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
         </receiver>
     </application>
 
