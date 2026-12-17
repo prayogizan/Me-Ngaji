@@ -4,5 +4,7 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>MeNgaji uses your location strictly on-device to calculate accurate daily prayer times and True-North Qibla direction.</string>
 </dict>
 </plist>

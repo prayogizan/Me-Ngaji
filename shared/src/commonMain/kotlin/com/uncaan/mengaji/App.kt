@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -19,6 +20,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -126,6 +128,8 @@ fun App(
             }
         }
 
+        var shalatSettingsTrigger by remember { mutableIntStateOf(0) }
+
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val windowWidthClass = rememberWindowWidthClass(maxWidth)
 
@@ -140,6 +144,17 @@ fun App(
                                         text = currentTab.label,
                                         style = MaterialTheme.typography.titleLarge
                                     )
+                                },
+                                actions = {
+                                    if (currentTab == NavigationTab.SHALAT_SCHEDULE) {
+                                        IconButton(onClick = { shalatSettingsTrigger++ }) {
+                                            Text(
+                                                text = "⚙",
+                                                style = MaterialTheme.typography.titleLarge,
+                                                color = MaterialTheme.colorScheme.onPrimary
+                                            )
+                                        }
+                                    }
                                 },
                                 colors = TopAppBarDefaults.topAppBarColors(
                                     containerColor = MaterialTheme.colorScheme.primary,
@@ -157,6 +172,7 @@ fun App(
                         MeNgajiNavHost(
                             navController = navController,
                             initialRoute = initialRoute,
+                            shalatSettingsTrigger = shalatSettingsTrigger,
                             modifier = Modifier.padding(innerPadding)
                         )
                     }
@@ -180,6 +196,7 @@ fun App(
                             MeNgajiNavHost(
                                 navController = navController,
                                 initialRoute = initialRoute,
+                                shalatSettingsTrigger = shalatSettingsTrigger,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -201,6 +218,7 @@ fun App(
 private fun MeNgajiNavHost(
     navController: NavHostController,
     initialRoute: Any,
+    shalatSettingsTrigger: Int,
     modifier: Modifier = Modifier
 ) {
     NavHost(
@@ -213,7 +231,7 @@ private fun MeNgajiNavHost(
         popExitTransition = { fadeOut(animationSpec = tween(300)) }
     ) {
         composable<ShalatScheduleRoute> {
-            ShalatScheduleScreen()
+            ShalatScheduleScreen(settingsTrigger = shalatSettingsTrigger)
         }
         composable<AlQuranRoute> { backStackEntry ->
             val route = backStackEntry.toRoute<AlQuranRoute>()

@@ -4,6 +4,14 @@ import com.uncaan.mengaji.core.audio.AudioPlayer
 import com.uncaan.mengaji.core.audio.AyahAudioPlayer
 import com.uncaan.mengaji.feature.quran.data.local.LocalRecitationCache
 import com.uncaan.mengaji.feature.quran.data.local.PlatformLocalRecitationCache
+import com.uncaan.mengaji.feature.shalat.data.local.PlatformShalatPreferencesStorage
+import com.uncaan.mengaji.feature.shalat.data.local.ShalatPreferencesStorage
+import com.uncaan.mengaji.feature.shalat.data.notification.AdhanScheduler
+import com.uncaan.mengaji.feature.shalat.data.notification.PlatformAdhanScheduler
+import com.uncaan.mengaji.feature.shalat.data.sensor.CompassSensorProvider
+import com.uncaan.mengaji.feature.shalat.data.sensor.LocationProvider
+import com.uncaan.mengaji.feature.shalat.data.sensor.PlatformCompassSensorProvider
+import com.uncaan.mengaji.feature.shalat.data.sensor.PlatformLocationProvider
 import com.uncaan.mengaji.feature.widget.data.local.LocalAyahCache
 import com.uncaan.mengaji.feature.widget.data.local.PlatformLocalAyahCache
 import org.koin.dsl.bind
@@ -18,5 +26,9 @@ actual val platformModule = module {
     single { AyahAudioPlayer() } bind AudioPlayer::class
     single { PlatformLocalAyahCache() } bind LocalAyahCache::class
     single { PlatformLocalRecitationCache() } bind LocalRecitationCache::class
+    single { PlatformShalatPreferencesStorage() } bind ShalatPreferencesStorage::class
+    single { PlatformLocationProvider() } bind LocationProvider::class
+    single { PlatformCompassSensorProvider() } bind CompassSensorProvider::class
+    single { PlatformAdhanScheduler() } bind AdhanScheduler::class
 }
 

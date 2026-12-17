@@ -4,6 +4,8 @@ import android.app.Application
 import com.uncaan.mengaji.core.di.initKoin
 import com.uncaan.mengaji.core.domain.model.AppConfig
 import com.uncaan.mengaji.core.domain.model.AppEnvironment
+import com.uncaan.mengaji.shalat.AdhanNotificationChannels
+import com.uncaan.mengaji.shalat.AdhanWorkScheduler
 import com.uncaan.mengaji.widget.worker.DailyAyahWorkScheduler
 import org.koin.android.ext.koin.androidContext
 
@@ -45,5 +47,9 @@ class MeNgajiApplication : Application() {
 
         // Schedule periodic background refresh for Daily Ayah widget
         DailyAyahWorkScheduler.schedule(this)
+
+        // Ensure Adhan notification channels exist and schedule daily alarm refresh
+        AdhanNotificationChannels.ensureCreated(this)
+        AdhanWorkScheduler.schedule(this)
     }
 }
